@@ -20,6 +20,30 @@
     header { padding: 24px 20px 10px; text-align: center; }
     header img { max-width: 220px; width: 60%; height: auto; }
     header p { margin: 8px 0 0; color: #cfc6e6; }
+    .controles { max-width: 1100px; margin: 0 auto; padding: 10px 20px 0; }
+    #buscar {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 120, 190, 0.45);
+      background: #151515;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+    }
+    #buscar::placeholder { color: #888; }
+    #categorias { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0 4px; }
+    .chip {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 163, 255, 0.5);
+      background: transparent;
+      color: #d9c4ff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .chip.activo { background: linear-gradient(90deg, #b478ff, #ff5aaa); color: #fff; border-color: transparent; }
     #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 20px; max-width: 1100px; margin: 0 auto; }
     .card {
       background: #151515;
@@ -46,6 +70,12 @@
     <img src="https://pubifefpctjgdobqbwnc.supabase.co/storage/v1/object/public/Productos/antemia_logo_sin_frase.png" alt="Antemia">
     <p>Hogar, tecnología y regalos</p>
   </header>
+
+  <div class="controles">
+    <input id="buscar" type="search" placeholder="Buscar productos...">
+    <div id="categorias"></div>
+  </div>
+
   <div id="msg">Cargando productos...</div>
   <div id="grid"></div>
 
@@ -56,19 +86,42 @@
     const WHATSAPP = '573242152737';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    async function cargar() {
-      const { data, error } = await db
-        .from('productos')
-        .select('*')
-        .eq('Disponible', true);
+    let productos = [];
+    let categoriaActiva = 'Todos';
 
+    function normalizar(t) {
+      return (t || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function pintarCategorias() {
+      const cont = document.getElementById('categorias');
+      const cats = ['Todos', ...new Set(productos.map(p => p.Categoria).filter(Boolean))];
+      cont.innerHTML = '';
+      cats.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'chip' + (c === categoriaActiva ? ' activo' : '');
+        b.textContent = c;
+        b.onclick = () => { categoriaActiva = c; pintarCategorias(); pintarProductos(); };
+        cont.appendChild(b);
+      });
+    }
+
+    function pintarProductos() {
+      const q = normalizar(document.getElementById('buscar').value);
+      const grid = document.getElementById('grid');
       const msg = document.getElementById('msg');
-      if (error) { msg.textContent = 'Error: ' + error.message; return; }
-      if (!data.length) { msg.textContent = 'Aún no hay productos.'; return; }
+      grid.innerHTML = '';
+
+      const lista = productos.filter(p => {
+        const okCat = categoriaActiva === 'Todos' || p.Categoria === categoriaActiva;
+        const texto = normalizar(p.Nombre + ' ' + (p.Descripcion || '') + ' ' + (p.Categoria || ''));
+        return okCat && texto.includes(q);
+      });
+
+      if (!lista.length) { msg.style.display = 'block'; msg.textContent = 'No encontramos productos con esa búsqueda.'; return; }
       msg.style.display = 'none';
 
-      const grid = document.getElementById('grid');
-      data.forEach(p => {
+      lista.forEach(p => {
         const texto = encodeURIComponent('Hola Antemia, me interesa: ' + p.Nombre + '. ¿Está disponible?');
         const card = document.createElement('div');
         card.className = 'card';
@@ -83,6 +136,22 @@
           </div>`;
         grid.appendChild(card);
       });
+    }
+
+    async function cargar() {
+      const { data, error } = await db
+        .from('productos')
+        .select('*')
+        .eq('Disponible', true);
+
+      const msg = document.getElementById('msg');
+      if (error) { msg.textContent = 'Error: ' + error.message; return; }
+      if (!data.length) { msg.textContent = 'Aún no hay productos.'; return; }
+
+      productos = data;
+      pintarCategorias();
+      pintarProductos();
+      document.getElementById('buscar').addEventListener('input', pintarProductos);
     }
     cargar();
   </script>
