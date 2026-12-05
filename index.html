@@ -11,13 +11,15 @@
     header img { max-width: 220px; width: 60%; height: auto; }
     header p { margin: 8px 0 0; color: #666; }
     #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding: 20px; max-width: 1100px; margin: 0 auto; }
-    .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,.08); display: flex; flex-direction: column; }
     .card img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
-    .info { padding: 12px; }
+    .info { padding: 12px; display: flex; flex-direction: column; flex: 1; }
     .info h3 { margin: 0 0 6px; font-size: 17px; }
     .cat { font-size: 12px; color: #888; text-transform: uppercase; }
-    .desc { font-size: 14px; color: #555; margin: 8px 0; }
-    .precio { font-weight: bold; font-size: 18px; color: #0a7d3b; }
+    .desc { font-size: 14px; color: #555; margin: 8px 0; flex: 1; }
+    .precio { font-weight: bold; font-size: 18px; color: #0a7d3b; margin-bottom: 10px; }
+    .btn { display: block; text-align: center; background: #25d366; color: #fff; text-decoration: none; padding: 10px; border-radius: 8px; font-weight: bold; }
+    .btn:active { background: #1da851; }
     #msg { text-align: center; padding: 30px; }
   </style>
 </head>
@@ -33,6 +35,7 @@
   <script>
     const SUPABASE_URL = 'https://pubifefpctjgdobqbwnc.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_dR3BblrYKIcSYfNlCkMWFA_2t0tyo3l';
+    const WHATSAPP = '573242152737';
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     async function cargar() {
@@ -48,6 +51,7 @@
 
       const grid = document.getElementById('grid');
       data.forEach(p => {
+        const texto = encodeURIComponent('Hola Antemia, me interesa: ' + p.Nombre + '. ¿Está disponible?');
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
@@ -57,6 +61,7 @@
             <h3>${p.Nombre}</h3>
             <div class="desc">${p.Descripcion || ''}</div>
             <div class="precio">$${Number(p.Precio).toLocaleString('es-CO')}</div>
+            <a class="btn" target="_blank" href="https://wa.me/${WHATSAPP}?text=${texto}">Pedir por WhatsApp</a>
           </div>`;
         grid.appendChild(card);
       });
